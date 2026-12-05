@@ -16,5 +16,6 @@ public class EyeOfSauron {
 
     public EyeOfSauron(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.CLIENT, EyeConfig.SPEC);
+        EyeEvents.register();
     }
 }
