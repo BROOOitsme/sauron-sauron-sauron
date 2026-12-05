@@ -1,0 +1,33 @@
+{
+  "vertex": "eyeofsauron:eye_hdr_composite",
+  "fragment": "eyeofsauron:eye_hdr_composite",
+  "samplers": [
+    {
+      "name": "SceneColor"
+    },
+    {
+      "name": "EyeHDR"
+    },
+    {
+      "name": "Bloom"
+    }
+  ],
+  "uniforms": [
+    {
+      "name": "BloomStrength",
+      "type": "float",
+      "count": 1,
+      "values": [
+        0.3
+      ]
+    },
+    {
+      "name": "EyeTime",
+      "type": "float",
+      "count": 1,
+      "values": [
+        0.0
+      ]
+    }
+  ]
+}

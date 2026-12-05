@@ -1,0 +1,20 @@
+{
+  "vertex": "eyeofsauron:eye_bloom_up",
+  "fragment": "eyeofsauron:eye_bloom_up",
+  "samplers": [
+    {
+      "name": "Source"
+    }
+  ],
+  "uniforms": [
+    {
+      "name": "SourceTexel",
+      "type": "float",
+      "count": 2,
+      "values": [
+        1.0,
+        1.0
+      ]
+    }
+  ]
+}

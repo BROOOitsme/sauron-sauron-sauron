@@ -1,0 +1,28 @@
+{
+  "vertex": "eyeofsauron:eye_bloom_down",
+  "fragment": "eyeofsauron:eye_bloom_down",
+  "samplers": [
+    {
+      "name": "Source"
+    }
+  ],
+  "uniforms": [
+    {
+      "name": "SourceTexel",
+      "type": "float",
+      "count": 2,
+      "values": [
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "name": "FirstPass",
+      "type": "float",
+      "count": 1,
+      "values": [
+        0.0
+      ]
+    }
+  ]
+}
