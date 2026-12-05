@@ -10,6 +10,11 @@ import dev.eyeofsauron.ServerGaze;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.level.block.LeverBlock;
+import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Display;
@@ -188,6 +193,71 @@ public final class EyeGameTests {
         ServerGaze.tickPlayer(player);
         h.assertFalse(player.hasEffect(MobEffects.DARKNESS), "player with the mod got the vanilla Darkness fallback");
         h.succeed();
+    }
+
+    // ---- Final-review fixes ----
+
+    @GameTest(template = EMPTY, timeoutTicks = 60)
+    public static void registryHealsLostEye(GameTestHelper h) {
+        BlockPos abs = h.absolutePos(EYE);
+        EyePlacement.place(h.getLevel(), abs, EyeColor.RED);
+        eyeEntities(h, abs).stream().filter(e -> e instanceof Display.ItemDisplay).forEach(EyeRegistry::untrack);
+        h.assertTrue(EyeRegistry.eyes(h.getLevel()).stream().noneMatch(e -> e.pos().equals(abs)), "untrack did not drop the eye");
+        h.succeedWhen(() -> h.assertTrue(EyeRegistry.eyes(h.getLevel()).stream().anyMatch(e -> e.pos().equals(abs)),
+                "eye lost from the registry was never re-registered"));
+    }
+
+    private static void useEyeOn(GameTestHelper h, ServerPlayer player, BlockPos absClicked) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, EyeItems.create(EyeColor.RED, 1));
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(absClicked).add(0, 0.5, 0), Direction.UP, absClicked, false);
+        player.gameMode.useItemOn(player, h.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
+    }
+
+    @GameTest(template = EMPTY)
+    public static void eyeItemStillLetsYouUseBlocks(GameTestHelper h) {
+        BlockPos leverRel = new BlockPos(4, 2, 4);
+        h.setBlock(leverRel.below(), Blocks.STONE);
+        h.setBlock(leverRel, Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, AttachFace.FLOOR));
+        ServerPlayer player = h.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        useEyeOn(h, player, h.absolutePos(leverRel));
+        h.assertBlockState(leverRel, st -> st.is(Blocks.LEVER) && st.getValue(LeverBlock.POWERED), () -> "lever was not toggled");
+        h.assertTrue(eyeEntities(h, h.absolutePos(leverRel.above())).isEmpty(), "an eye was placed instead of using the lever");
+        h.assertTrue(player.getMainHandItem().getCount() == 1, "eye item consumed");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY)
+    public static void eyeItemPlacesOnPlainBlock(GameTestHelper h) {
+        BlockPos stoneRel = new BlockPos(4, 1, 4);
+        h.setBlock(stoneRel, Blocks.STONE);
+        ServerPlayer player = h.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        useEyeOn(h, player, h.absolutePos(stoneRel));
+        h.assertBlockState(stoneRel.above(), st -> st.is(Blocks.LIGHT), () -> "no eye placed on stone");
+        h.assertTrue(player.getMainHandItem().isEmpty(), "eye item not consumed in survival");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY)
+    public static void adventureBreakDoesNothing(GameTestHelper h) {
+        BlockPos abs = h.absolutePos(EYE);
+        EyePlacement.place(h.getLevel(), abs, EyeColor.RED);
+        ServerPlayer player = h.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.ADVENTURE);
+        Entity interaction = eyeEntities(h, abs).stream().filter(e -> e instanceof Interaction).findFirst().orElseThrow();
+        player.attack(interaction);
+        h.assertTrue(eyeEntities(h, abs).size() == 2, "adventure-mode player broke an eye");
+        h.assertBlockState(EYE, st -> st.is(Blocks.LIGHT), () -> "light removed by adventure-mode player");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, timeoutTicks = 60)
+    public static void killedEyeEntitiesLeaveNoLight(GameTestHelper h) {
+        BlockPos abs = h.absolutePos(EYE);
+        EyePlacement.place(h.getLevel(), abs, EyeColor.RED);
+        eyeEntities(h, abs).forEach(Entity::discard); // like /kill @e[type=item_display] and interaction
+        h.succeedWhen(() -> h.assertBlockState(EYE, st -> st.isAir(), () -> "invisible light block left behind"));
     }
 
     private EyeGameTests() {}

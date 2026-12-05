@@ -16,6 +16,11 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.entity.player.UseItemOnBlockEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.ChunkPos;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
@@ -31,7 +36,7 @@ public final class EyeEvents {
         NeoForge.EVENT_BUS.addListener(LevelEvent.Unload.class, e -> {
             if (e.getLevel() instanceof net.minecraft.world.level.Level l) EyeRegistry.clear(l);
         });
-        NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.RightClickBlock.class, EyeEvents::onUseOnBlock);
+        NeoForge.EVENT_BUS.addListener(UseItemOnBlockEvent.class, EyeEvents::onUseOnBlock);
         NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.RightClickItem.class, EyeEvents::onUseItem);
         NeoForge.EVENT_BUS.addListener(AttackEntityEvent.class, EyeEvents::onAttack);
         NeoForge.EVENT_BUS.addListener(LevelTickEvent.Post.class, EyeEvents::onLevelTick);
@@ -44,21 +49,29 @@ public final class EyeEvents {
         });
     }
 
-    private static void onUseOnBlock(PlayerInteractEvent.RightClickBlock event) {
-        if (!(event.getLevel() instanceof ServerLevel level)) return;
+    /**
+     * Places an eye. Runs in the ITEM_AFTER_BLOCK phase, i.e. only when the clicked block did not
+     * use the click itself (or the player is sneaking) - the same rule as vanilla block items, so
+     * holding an eye still lets you open chests, flip levers and use machines.
+     */
+    private static void onUseOnBlock(UseItemOnBlockEvent event) {
+        if (event.getUsePhase() != UseItemOnBlockEvent.UsePhase.ITEM_AFTER_BLOCK) return;
+        if (!(event.getLevel() instanceof ServerLevel level) || event.getPlayer() == null) return;
         ItemStack stack = event.getItemStack();
         Optional<EyeColor> color = EyeItems.colorOf(stack);
         if (color.isEmpty()) return;
+        UseOnContext ctx = event.getUseOnContext();
         BlockPos clicked = event.getPos();
         BlockState clickedState = level.getBlockState(clicked);
         BlockPos target = clickedState.canBeReplaced() && !clickedState.is(Blocks.LIGHT)
-                ? clicked : clicked.relative(event.getFace() == null ? net.minecraft.core.Direction.UP : event.getFace());
-        Player player = event.getEntity();
-        if (player.mayUseItemAt(target, event.getFace(), stack) && EyePlacement.place(level, target, color.get())) {
+                ? clicked : clicked.relative(ctx.getClickedFace());
+        Player player = event.getPlayer();
+        if (player.mayUseItemAt(target, ctx.getClickedFace(), stack) && EyePlacement.place(level, target, color.get())) {
             if (!player.getAbilities().instabuild) stack.shrink(1);
+            event.cancelWithResult(ItemInteractionResult.SUCCESS);
+        } else {
+            event.cancelWithResult(ItemInteractionResult.FAIL); // never insert into an end portal frame
         }
-        event.setCanceled(true);
-        event.setCancellationResult(InteractionResult.SUCCESS);
     }
 
     private static void onUseItem(PlayerInteractEvent.RightClickItem event) {
@@ -69,16 +82,30 @@ public final class EyeEvents {
 
     private static void onAttack(AttackEntityEvent event) {
         if (!(event.getTarget().level() instanceof ServerLevel level) || !EyeRegistry.isEyeEntity(event.getTarget())) return;
+        event.setCanceled(true); // never damage/knock the eye entities themselves
+        Player player = event.getEntity();
         BlockPos pos = BlockPos.containing(event.getTarget().position());
-        EyePlacement.remove(level, pos, !event.getEntity().getAbilities().instabuild);
-        event.setCanceled(true);
+        // Same rules as breaking a block: no spectators/adventure, spawn protection, claim mods.
+        if (player.isSpectator() || !player.mayBuild() || !level.mayInteract(player, pos)) return;
+        if (NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, level.getBlockState(pos), player)).isCanceled()) return;
+        EyePlacement.remove(level, pos, !player.getAbilities().instabuild);
     }
 
     private static void onLevelTick(LevelTickEvent.Post event) {
         if (!(event.getLevel() instanceof ServerLevel level) || level.getGameTime() % ORPHAN_CHECK_INTERVAL != 0) return;
+        EyeRegistry.resync(level);
+        java.util.Set<BlockPos> live = new java.util.HashSet<>();
         for (EyeRegistry.Eye eye : EyeRegistry.eyes(level)) {
+            live.add(eye.pos());
+            // Light block removed some other way (/fill, /setblock): remove the entities too.
             if (level.isLoaded(eye.pos()) && !level.getBlockState(eye.pos()).is(Blocks.LIGHT)) {
                 EyePlacement.remove(level, eye.pos(), false);
+            }
+        }
+        // Eye entities killed some other way (/kill): remove the leftover invisible light block.
+        for (BlockPos pos : EyeSavedData.get(level).positions()) {
+            if (!live.contains(pos) && level.isLoaded(pos) && level.areEntitiesLoaded(ChunkPos.asLong(pos))) {
+                EyePlacement.remove(level, pos, false);
             }
         }
     }

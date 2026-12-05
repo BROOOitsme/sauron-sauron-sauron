@@ -4,7 +4,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Interaction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.entity.EntityTypeTest;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -30,7 +32,10 @@ public final class EyeRegistry {
     public static Collection<Eye> eyes(Level level) {
         synchronized (EYES) {
             Map<BlockPos, Eye> m = EYES.get(level);
-            return m == null ? List.of() : new ArrayList<>(m.values());
+            if (m == null) return List.of();
+            List<Eye> out = new ArrayList<>(m.size());
+            for (Eye eye : m.values()) if (!eye.display().isRemoved()) out.add(eye);
+            return out;
         }
     }
 
@@ -52,11 +57,26 @@ public final class EyeRegistry {
         return true;
     }
 
-    static void untrack(Entity e) {
+    public static void untrack(Entity e) {
         if (!(e instanceof Display.ItemDisplay)) return;
         synchronized (EYES) {
             Map<BlockPos, Eye> m = EYES.get(e.level());
             if (m != null) m.values().removeIf(eye -> eye.display() == e);
+        }
+    }
+
+    /**
+     * Re-registers every eye display loaded in the level and drops removed ones. Join/leave events
+     * are not always paired (a chunk that flickers hidden-visible fires leave but no join), so the
+     * server calls this from its periodic sweep.
+     */
+    static void resync(ServerLevel level) {
+        for (Display.ItemDisplay d : level.getEntities(EntityTypeTest.forClass(Display.ItemDisplay.class), e -> !e.isRemoved())) {
+            track(d);
+        }
+        synchronized (EYES) {
+            Map<BlockPos, Eye> m = EYES.get(level);
+            if (m != null) m.values().removeIf(eye -> eye.display().isRemoved());
         }
     }
 

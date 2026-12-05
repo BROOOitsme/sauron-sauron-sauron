@@ -47,10 +47,14 @@ public final class EyePlacement {
                 e.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0F, 0F);
                 return e;
             });
-            if (d == null || i == null) return false;
-            level.setBlock(pos, Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 15), Block.UPDATE_ALL);
-            level.addFreshEntity(d);
-            level.addFreshEntity(i);
+            if (d == null || i == null || !level.addFreshEntity(d)) return false;
+            if (!level.addFreshEntity(i)
+                    || !level.setBlock(pos, Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 15), Block.UPDATE_ALL)) {
+                d.discard();
+                i.discard();
+                return false;
+            }
+            EyeSavedData.get(level).add(pos);
             return true;
         } catch (com.mojang.brigadier.exceptions.CommandSyntaxException ex) {
             throw new IllegalStateException("Bad eye entity SNBT", ex);
@@ -68,6 +72,7 @@ public final class EyePlacement {
         boolean hadLight = level.getBlockState(pos).is(Blocks.LIGHT);
         if (hadLight) level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         if (dropItem && color.isPresent()) Block.popResource(level, pos, EyeItems.create(color.get(), 1));
+        EyeSavedData.get(level).remove(pos);
         return !entities.isEmpty() || hadLight;
     }
 
