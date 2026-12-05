@@ -41,7 +41,7 @@ public final class EyeRegistry {
     }
 
     /** Registers the entity if it is an eye display. Returns whether it was. */
-    static boolean track(Entity e) {
+    public static boolean track(Entity e) {
         if (!(e instanceof Display.ItemDisplay d)) return false;
         Optional<EyeColor> color = EyeItems.colorOf(d.getSlot(0).get());
         if (color.isEmpty()) return false;

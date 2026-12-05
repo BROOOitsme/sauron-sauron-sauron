@@ -8,7 +8,13 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.eyeofsauron.EyeConfig;
+import dev.eyeofsauron.EyeColor;
+import dev.eyeofsauron.EyeItems;
 import dev.eyeofsauron.EyeOfSauron;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -47,9 +53,22 @@ public class EyeOfSauronClient {
                 ResourceLocation.fromNamespaceAndPath(EyeOfSauron.MODID, "gaze"), EyeOfSauronClient::renderOverlay));
 
         NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.class, EyeWorldRenderer::onRenderStage);
-        NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> GazeTracker.tick());
+        NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, ClientEyeHider::onJoin);
+        NeoForge.EVENT_BUS.addListener(EntityLeaveLevelEvent.class, ClientEyeHider::onLeave);
+        NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> {
+            ClientEyeHider.tick();
+            GazeTracker.tick();
+        });
+        modBus.addListener(BuildCreativeModeTabContentsEvent.class, e -> {
+            if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
+                for (EyeColor c : EyeColor.values()) e.accept(EyeItems.create(c, 1));
+            }
+        });
         NeoForge.EVENT_BUS.addListener(LevelEvent.Unload.class, e -> {
-            if (e.getLevel().isClientSide()) GazeTracker.reset();
+            if (e.getLevel().isClientSide()) {
+                GazeTracker.reset();
+                ClientEyeHider.clear();
+            }
         });
         NeoForge.EVENT_BUS.addListener(ViewportEvent.ComputeFov.class, EyeOfSauronClient::onFov);
         NeoForge.EVENT_BUS.addListener(ViewportEvent.ComputeCameraAngles.class, EyeOfSauronClient::onCameraAngles);
