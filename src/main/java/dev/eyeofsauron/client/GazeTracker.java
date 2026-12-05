@@ -1,6 +1,7 @@
 package dev.eyeofsauron.client;
 
 import dev.eyeofsauron.EyeRegistry;
+import dev.eyeofsauron.GazeMath;
 import dev.eyeofsauron.EyeColor;
 import dev.eyeofsauron.EyeConfig;
 import net.minecraft.client.Camera;
@@ -23,10 +24,6 @@ import java.util.ArrayList;
  * player is never moved.
  */
 public final class GazeTracker {
-    /** Eye radius in blocks used for the hit test (the drawn fireball is ~3.75 blocks across). */
-    private static final double EYE_RADIUS = 1.7;
-    /** Minimum hit cone so a far-away eye that's a few pixels wide can still be "met". */
-    private static final double MIN_ANGLE = Math.toRadians(1.2);
     private static final float RISE_PER_TICK = 1F / 50F;   // ~2.5 s to full dread
     private static final float FALL_PER_TICK = 1F / 30F;   // ~1.5 s to fade
     private static final float OVERSTARE_PER_TICK = 1F / 400F; // keeps building slowly past full
@@ -82,14 +79,9 @@ public final class GazeTracker {
         double bestScore = Double.MAX_VALUE;
         for (EyeRegistry.Eye eye : EyeRegistry.eyes(level)) {
             Vec3 centre = Vec3.atCenterOf(eye.pos());
-            Vec3 to = centre.subtract(from);
-            double dist = to.length();
-            if (dist < 0.75) continue;
-            double angle = Math.acos(Mth.clamp(to.dot(look) / dist, -1.0, 1.0));
-            double cone = Math.max(Math.atan(EYE_RADIUS / dist), MIN_ANGLE);
-            if (angle > cone) continue;
-            double score = angle / cone;
-            if (score >= bestScore) continue;
+            double score = GazeMath.score(from.x, from.y, from.z, look.x, look.y, look.z, centre.x, centre.y, centre.z);
+            if (score > 1.0 || score >= bestScore) continue;
+            double dist = centre.distanceTo(from);
             if (EyeConfig.REQUIRE_LINE_OF_SIGHT.get() && !canSee(level, mc, from, centre, dist)) continue;
             best = eye.color();
             bestScore = score;
@@ -103,7 +95,7 @@ public final class GazeTracker {
                 ClipContext.Fluid.NONE, mc.player));
         if (hit.getType() == HitResult.Type.MISS) return true;
         // The flames extend past the block; an obstruction right next to the eye still lets you see it.
-        return hit.getLocation().distanceTo(from) >= dist - EYE_RADIUS;
+        return hit.getLocation().distanceTo(from) >= dist - GazeMath.EYE_RADIUS;
     }
 
     /** Smoothed intensity for this frame (0 = no effect, 1 = full, up to 1.5 when you keep staring). */
