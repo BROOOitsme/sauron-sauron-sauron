@@ -8,6 +8,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
@@ -31,6 +32,7 @@ public final class EyeEvents {
         NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.RightClickItem.class, EyeEvents::onUseItem);
         NeoForge.EVENT_BUS.addListener(AttackEntityEvent.class, EyeEvents::onAttack);
         NeoForge.EVENT_BUS.addListener(LevelTickEvent.Post.class, EyeEvents::onLevelTick);
+        NeoForge.EVENT_BUS.addListener(RegisterCommandsEvent.class, e -> EyeCommand.register(e.getDispatcher()));
     }
 
     private static void onUseOnBlock(PlayerInteractEvent.RightClickBlock event) {

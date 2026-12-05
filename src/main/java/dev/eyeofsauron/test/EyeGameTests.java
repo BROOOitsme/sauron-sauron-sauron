@@ -122,5 +122,31 @@ public final class EyeGameTests {
         h.succeed();
     }
 
+    @GameTest(template = EMPTY)
+    public static void giveCommandGivesTaggedEyes(GameTestHelper h) {
+        ServerPlayer player = h.makeMockServerPlayerInLevel();
+        var server = h.getLevel().getServer();
+        var source = server.createCommandSourceStack().withSuppressedOutput();
+        var dispatcher = server.getCommands().getDispatcher();
+        try {
+            dispatcher.execute("eye give " + player.getGameProfile().getName() + " blue 3", source);
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException ex) {
+            throw new net.minecraft.gametest.framework.GameTestAssertException("give failed: " + ex.getMessage());
+        }
+        int blue = 0;
+        for (ItemStack s : player.getInventory().items) {
+            if (EyeItems.colorOf(s).equals(Optional.of(EyeColor.BLUE))) blue += s.getCount();
+        }
+        h.assertTrue(blue == 3, "expected 3 blue eyes, got " + blue);
+        boolean rejected = false;
+        try {
+            dispatcher.execute("eye give " + player.getGameProfile().getName() + " chartreuse", source);
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException ex) {
+            rejected = true;
+        }
+        h.assertTrue(rejected, "unknown colour was accepted");
+        h.succeed();
+    }
+
     private EyeGameTests() {}
 }
