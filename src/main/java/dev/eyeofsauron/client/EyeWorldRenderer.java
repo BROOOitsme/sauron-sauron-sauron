@@ -3,7 +3,7 @@ package dev.eyeofsauron.client;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import dev.eyeofsauron.EyeBlockEntity;
+import dev.eyeofsauron.EyeRegistry;
 import dev.eyeofsauron.EyeColor;
 import dev.eyeofsauron.EyeConfig;
 import net.minecraft.Util;
@@ -55,11 +55,10 @@ public final class EyeWorldRenderer {
         Camera camera = event.getCamera();
         Vec3 camPos = camera.getPosition();
         List<VisibleEye> eyes = new ArrayList<>();
-        for (EyeBlockEntity be : new ArrayList<>(EyeBlockEntity.CLIENT_EYES)) {
-            if (be.isRemoved() || be.getLevel() != mc.level) continue;
-            Vec3 c = Vec3.atCenterOf(be.getBlockPos());
-            int seed = (int) (be.getBlockPos().asLong() * 0x9E3779B97F4A7C15L >>> 56) & 0xFF;
-            eyes.add(new VisibleEye(c, be.color(), seed, c.distanceToSqr(camPos)));
+        for (EyeRegistry.Eye eye : EyeRegistry.eyes(mc.level)) {
+            Vec3 c = Vec3.atCenterOf(eye.pos());
+            int seed = (int) (eye.pos().asLong() * 0x9E3779B97F4A7C15L >>> 56) & 0xFF;
+            eyes.add(new VisibleEye(c, eye.color(), seed, c.distanceToSqr(camPos)));
         }
         if (eyes.isEmpty()) return;
         eyes.sort(Comparator.comparingDouble(VisibleEye::distSq)); // nearest first

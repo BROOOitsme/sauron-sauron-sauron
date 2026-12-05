@@ -47,3 +47,4 @@ repo/
 !src/**/*.jpg
 tools/__pycache__/
 tools/icon_preview.png
+.superpowers/

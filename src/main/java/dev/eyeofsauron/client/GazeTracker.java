@@ -1,6 +1,6 @@
 package dev.eyeofsauron.client;
 
-import dev.eyeofsauron.EyeBlockEntity;
+import dev.eyeofsauron.EyeRegistry;
 import dev.eyeofsauron.EyeColor;
 import dev.eyeofsauron.EyeConfig;
 import net.minecraft.client.Camera;
@@ -80,9 +80,8 @@ public final class GazeTracker {
 
         EyeColor best = null;
         double bestScore = Double.MAX_VALUE;
-        for (EyeBlockEntity eye : new ArrayList<>(EyeBlockEntity.CLIENT_EYES)) {
-            if (eye.isRemoved() || eye.getLevel() != level) continue;
-            Vec3 centre = Vec3.atCenterOf(eye.getBlockPos());
+        for (EyeRegistry.Eye eye : EyeRegistry.eyes(level)) {
+            Vec3 centre = Vec3.atCenterOf(eye.pos());
             Vec3 to = centre.subtract(from);
             double dist = to.length();
             if (dist < 0.75) continue;
@@ -119,7 +118,6 @@ public final class GazeTracker {
 
     public static void reset() {
         intensity = prevIntensity = 0;
-        EyeBlockEntity.CLIENT_EYES.clear();
     }
 
     private GazeTracker() {}

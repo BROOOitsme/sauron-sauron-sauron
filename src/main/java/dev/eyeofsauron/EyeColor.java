@@ -1,6 +1,8 @@
 package dev.eyeofsauron;
 
 import com.mojang.serialization.Codec;
+import java.util.Arrays;
+import java.util.Optional;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.material.MapColor;
 
@@ -43,6 +45,23 @@ public enum EyeColor implements StringRepresentable {
     public float g() { return ((fire >> 8) & 0xFF) / 255f; }
     public float b() { return (fire & 0xFF) / 255f; }
     public MapColor mapColor() { return mapColor; }
+
+    /** Value of the item's custom_model_data (1..16), used by the resource pack. */
+    public int customModelData() { return ordinal() + 1; }
+
+    /** "light_blue" -> "Light Blue". */
+    public String prettyName() {
+        StringBuilder b = new StringBuilder();
+        for (String part : name.split("_")) {
+            if (!b.isEmpty()) b.append(' ');
+            b.append(Character.toUpperCase(part.charAt(0))).append(part.substring(1));
+        }
+        return b.toString();
+    }
+
+    public static Optional<EyeColor> byName(String name) {
+        return Arrays.stream(values()).filter(c -> c.name.equals(name)).findFirst();
+    }
 
     @Override
     public String getSerializedName() { return name; }

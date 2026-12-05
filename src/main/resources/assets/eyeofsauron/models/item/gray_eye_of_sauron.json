@@ -1,6 +1,0 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "eyeofsauron:item/gray_eye_of_sauron"
-  }
-}
