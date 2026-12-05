@@ -1,0 +1,104 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "minecraft:item/ender_eye"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "custom_model_data": 1
+      },
+      "model": "eyeofsauron:item/eye_red"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 2
+      },
+      "model": "eyeofsauron:item/eye_orange"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 3
+      },
+      "model": "eyeofsauron:item/eye_yellow"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 4
+      },
+      "model": "eyeofsauron:item/eye_lime"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 5
+      },
+      "model": "eyeofsauron:item/eye_green"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 6
+      },
+      "model": "eyeofsauron:item/eye_cyan"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 7
+      },
+      "model": "eyeofsauron:item/eye_light_blue"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 8
+      },
+      "model": "eyeofsauron:item/eye_blue"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 9
+      },
+      "model": "eyeofsauron:item/eye_purple"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 10
+      },
+      "model": "eyeofsauron:item/eye_magenta"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 11
+      },
+      "model": "eyeofsauron:item/eye_pink"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 12
+      },
+      "model": "eyeofsauron:item/eye_white"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 13
+      },
+      "model": "eyeofsauron:item/eye_light_gray"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 14
+      },
+      "model": "eyeofsauron:item/eye_gray"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 15
+      },
+      "model": "eyeofsauron:item/eye_brown"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 16
+      },
+      "model": "eyeofsauron:item/eye_black"
+    }
+  ]
+}

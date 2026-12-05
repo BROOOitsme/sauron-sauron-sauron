@@ -13,10 +13,10 @@ public final class EyeServerConfig {
     public static final ModConfigSpec.BooleanValue VANILLA_GAZE_DARKNESS;
     public static final ModConfigSpec.BooleanValue VANILLA_GAZE_HEARTBEAT;
 
-    /** Filled in by the release (Task 6): where the eye resource pack for players without the mod lives. */
+    /** Where the eye resource pack for players without the mod lives; SHA-1 of build/resourcepack/sauron-resourcepack.zip. Regenerate with ./gradlew resourcePackZip when textures change. */
     static final String DEFAULT_PACK_URL =
             "https://github.com/BROOOitsme/sauron-sauron-sauron/releases/download/v2.0.0/sauron-resourcepack.zip";
-    static final String DEFAULT_PACK_SHA1 = "";
+    static final String DEFAULT_PACK_SHA1 = "1428c30ae05253af0f9d6d8e4194540c4f9d80b2";
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
