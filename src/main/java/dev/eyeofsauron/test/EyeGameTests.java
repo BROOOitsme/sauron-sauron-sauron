@@ -5,6 +5,11 @@ import dev.eyeofsauron.EyeItems;
 import dev.eyeofsauron.EyeOfSauron;
 import dev.eyeofsauron.EyePlacement;
 import dev.eyeofsauron.EyeRegistry;
+import dev.eyeofsauron.ModPresence;
+import dev.eyeofsauron.ServerGaze;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Display;
@@ -126,10 +131,10 @@ public final class EyeGameTests {
     public static void giveCommandGivesTaggedEyes(GameTestHelper h) {
         ServerPlayer player = h.makeMockServerPlayerInLevel();
         var server = h.getLevel().getServer();
-        var source = server.createCommandSourceStack().withSuppressedOutput();
+        var source = server.createCommandSourceStack().withSuppressedOutput().withPosition(player.position()).withLevel(h.getLevel());
         var dispatcher = server.getCommands().getDispatcher();
         try {
-            dispatcher.execute("eye give " + player.getGameProfile().getName() + " blue 3", source);
+            dispatcher.execute("eye give @p blue 3", source);
         } catch (com.mojang.brigadier.exceptions.CommandSyntaxException ex) {
             throw new net.minecraft.gametest.framework.GameTestAssertException("give failed: " + ex.getMessage());
         }
@@ -140,11 +145,48 @@ public final class EyeGameTests {
         h.assertTrue(blue == 3, "expected 3 blue eyes, got " + blue);
         boolean rejected = false;
         try {
-            dispatcher.execute("eye give " + player.getGameProfile().getName() + " chartreuse", source);
+            dispatcher.execute("eye give @p chartreuse", source);
         } catch (com.mojang.brigadier.exceptions.CommandSyntaxException ex) {
             rejected = true;
         }
         h.assertTrue(rejected, "unknown colour was accepted");
+        h.succeed();
+    }
+
+    /** Mock player 8 blocks from the eye, looking at it (or straight away from it). */
+    private static ServerPlayer viewer(GameTestHelper h, boolean facingEye) {
+        BlockPos abs = h.absolutePos(EYE);
+        EyePlacement.place(h.getLevel(), abs, EyeColor.RED);
+        ServerPlayer player = h.makeMockServerPlayerInLevel();
+        Vec3 centre = Vec3.atCenterOf(abs);
+        player.moveTo(centre.x, centre.y - player.getEyeHeight(), centre.z + 8, 0F, 0F);
+        Vec3 target = facingEye ? centre : centre.add(0, 0, 16);
+        player.lookAt(EntityAnchorArgument.Anchor.EYES, target);
+        return player;
+    }
+
+    @GameTest(template = EMPTY)
+    public static void vanillaPlayerGazingGetsDarkness(GameTestHelper h) {
+        ServerPlayer player = viewer(h, true);
+        ServerGaze.tickPlayer(player);
+        h.assertTrue(player.hasEffect(MobEffects.DARKNESS), "gazing player without the mod got no Darkness");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY)
+    public static void vanillaPlayerLookingAwayGetsNothing(GameTestHelper h) {
+        ServerPlayer player = viewer(h, false);
+        ServerGaze.tickPlayer(player);
+        h.assertFalse(player.hasEffect(MobEffects.DARKNESS), "player looking away got Darkness");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY)
+    public static void moddedPlayerGetsNoVanillaFallback(GameTestHelper h) {
+        ServerPlayer player = viewer(h, true);
+        ModPresence.forceForTests(player);
+        ServerGaze.tickPlayer(player);
+        h.assertFalse(player.hasEffect(MobEffects.DARKNESS), "player with the mod got the vanilla Darkness fallback");
         h.succeed();
     }
 

@@ -2,6 +2,9 @@ package dev.eyeofsauron;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -33,6 +36,12 @@ public final class EyeEvents {
         NeoForge.EVENT_BUS.addListener(AttackEntityEvent.class, EyeEvents::onAttack);
         NeoForge.EVENT_BUS.addListener(LevelTickEvent.Post.class, EyeEvents::onLevelTick);
         NeoForge.EVENT_BUS.addListener(RegisterCommandsEvent.class, e -> EyeCommand.register(e.getDispatcher()));
+        NeoForge.EVENT_BUS.addListener(PlayerTickEvent.Post.class, e -> {
+            if (e.getEntity() instanceof ServerPlayer p && p.tickCount % 2 == 0) ServerGaze.tickPlayer(p);
+        });
+        NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, e -> {
+            if (e.getEntity() instanceof ServerPlayer p) ServerGaze.offerPack(p);
+        });
     }
 
     private static void onUseOnBlock(PlayerInteractEvent.RightClickBlock event) {
